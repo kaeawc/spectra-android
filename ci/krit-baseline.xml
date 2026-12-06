@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SmellBaseline>
+  <ManuallySuppressedIssues></ManuallySuppressedIssues>
+  <CurrentIssues>
+    <ID>AllowBackupManifest:AndroidManifest.xml:$AllowBackupManifest$Missing `android:allowBackup` attribute on &lt;application&gt;. Consider explicitly setting android:allowBackup=&#34;false&#34; to disable backup. http://developer.android.com/reference/android/R.attr.html#allowBackup</ID>
+    <ID>AllowBackupManifest:AndroidManifest.xml:$AllowBackupManifest$`android:allowBackup=&#34;true&#34;` allows app data to be backed up via adb. Set to false if your app handles sensitive data. http://developer.android.com/reference/android/R.attr.html#allowBackup</ID>
+    <ID>AssertTrueOnComparison:MediaItemTest.kt:$AssertTrueOnComparison$Use `assertEquals` instead of `assertTrue` for equality comparisons.</ID>
+    <ID>BitmapDecodeWithoutOptions:PhotoOfTheDayWidget.kt:$BitmapDecodeWithoutOptions$BitmapFactory.decodeByteArray without BitmapFactory.Options may decode a full-size bitmap. Pass BitmapFactory.Options to control memory usage.</ID>
+    <ID>ComposeLaunchedEffectWithoutKeys:LatestArticleWidget.kt:$ComposeLaunchedEffectWithoutKeys$LaunchedEffect body reads enclosing parameters context, id but is keyed only on constants; the effect won&#39;t re-run when context, id change. Pass LaunchedEffect(context, id) { ... }.</ID>
+    <ID>ComposeLaunchedEffectWithoutKeys:PhotoOfTheDayWidget.kt:$ComposeLaunchedEffectWithoutKeys$LaunchedEffect body reads enclosing parameter context but is keyed only on constants; the effect won&#39;t re-run when context changes. Pass LaunchedEffect(context) { ... }.</ID>
+    <ID>ComposeRawTextLiteral:AboutScreen.kt:$ComposeRawTextLiteral$Text() uses a hardcoded string literal. Use `stringResource()` for internationalization and accessibility.</ID>
+    <ID>ComposeRawTextLiteral:ArticleDetailScreen.kt:$ComposeRawTextLiteral$Text() uses a hardcoded string literal. Use `stringResource()` for internationalization and accessibility.</ID>
+    <ID>ComposeRawTextLiteral:ArticleSearchScreen.kt:$ComposeRawTextLiteral$Text() uses a hardcoded string literal. Use `stringResource()` for internationalization and accessibility.</ID>
+    <ID>ComposeRawTextLiteral:ArticlesListScreen.kt:$ComposeRawTextLiteral$Text() uses a hardcoded string literal. Use `stringResource()` for internationalization and accessibility.</ID>
+    <ID>ComposeRawTextLiteral:ContentStates.kt:$ComposeRawTextLiteral$Text() uses a hardcoded string literal. Use `stringResource()` for internationalization and accessibility.</ID>
+    <ID>ComposeRawTextLiteral:LatestArticleWidget.kt:$ComposeRawTextLiteral$Text() uses a hardcoded string literal. Use `stringResource()` for internationalization and accessibility.</ID>
+    <ID>ComposeRawTextLiteral:PagedArticleList.kt:$ComposeRawTextLiteral$Text() uses a hardcoded string literal. Use `stringResource()` for internationalization and accessibility.</ID>
+    <ID>ComposeRawTextLiteral:PhotoOfTheDayWidget.kt:$ComposeRawTextLiteral$Text() uses a hardcoded string literal. Use `stringResource()` for internationalization and accessibility.</ID>
+    <ID>ComposeRawTextLiteral:ProjectDetailScreen.kt:$ComposeRawTextLiteral$Text() uses a hardcoded string literal. Use `stringResource()` for internationalization and accessibility.</ID>
+    <ID>ComposeRawTextLiteral:ProjectsScreen.kt:$ComposeRawTextLiteral$Text() uses a hardcoded string literal. Use `stringResource()` for internationalization and accessibility.</ID>
+    <ID>ComposeRawTextLiteral:SavedScreen.kt:$ComposeRawTextLiteral$Text() uses a hardcoded string literal. Use `stringResource()` for internationalization and accessibility.</ID>
+    <ID>ComposeRawTextLiteral:SettingsScreen.kt:$ComposeRawTextLiteral$Text() uses a hardcoded string literal. Use `stringResource()` for internationalization and accessibility.</ID>
+    <ID>ComposeRawTextLiteral:TalksScreen.kt:$ComposeRawTextLiteral$Text() uses a hardcoded string literal. Use `stringResource()` for internationalization and accessibility.</ID>
+    <ID>ComposeRememberWithoutKey:PhotographyScreen.kt:$ComposeRememberWithoutKey$remember { } reads enclosing parameter gallery but has no keys; the cached value won&#39;t update when gallery changes. Pass remember(gallery) { ... }.</ID>
+    <ID>ComposeSemanticsMissingRole:ArticleDetailScreen.kt:$ComposeSemanticsMissingRole$Modifier.clickable without an explicit `role`. Add `role = Role.X` or a `Modifier.semantics { role = ... }` for screen readers.</ID>
+    <ID>ComposeSemanticsMissingRole:ArticleSearchScreen.kt:$ComposeSemanticsMissingRole$Modifier.clickable without an explicit `role`. Add `role = Role.X` or a `Modifier.semantics { role = ... }` for screen readers.</ID>
+    <ID>ComposeSemanticsMissingRole:ArticlesListScreen.kt:$ComposeSemanticsMissingRole$Modifier.clickable without an explicit `role`. Add `role = Role.X` or a `Modifier.semantics { role = ... }` for screen readers.</ID>
+    <ID>ComposeSemanticsMissingRole:PhotographyScreen.kt:$ComposeSemanticsMissingRole$Modifier.clickable without an explicit `role`. Add `role = Role.X` or a `Modifier.semantics { role = ... }` for screen readers.</ID>
+    <ID>ComposeSemanticsMissingRole:ProjectsScreen.kt:$ComposeSemanticsMissingRole$Modifier.clickable without an explicit `role`. Add `role = Role.X` or a `Modifier.semantics { role = ... }` for screen readers.</ID>
+    <ID>ComposeSemanticsMissingRole:SavedScreen.kt:$ComposeSemanticsMissingRole$Modifier.clickable without an explicit `role`. Add `role = Role.X` or a `Modifier.semantics { role = ... }` for screen readers.</ID>
+    <ID>ComposeSemanticsMissingRole:SettingsScreen.kt:$ComposeSemanticsMissingRole$Modifier.clickable without an explicit `role`. Add `role = Role.X` or a `Modifier.semantics { role = ... }` for screen readers.</ID>
+    <ID>CyclomaticComplexMethod:DeepLinkRouter.kt:$CyclomaticComplexMethod$The function routeCustom appears to be too complex based on Cyclomatic Complexity (complexity: 24). Defined complexity threshold for methods is set to &#39;15&#39;</ID>
+    <ID>CyclomaticComplexMethod:HtmlText.kt:$CyclomaticComplexMethod$The function listItems appears to be too complex based on Cyclomatic Complexity (complexity: 27). Defined complexity threshold for methods is set to &#39;15&#39;</ID>
+    <ID>CyclomaticComplexMethod:HtmlText.kt:$CyclomaticComplexMethod$The function parse appears to be too complex based on Cyclomatic Complexity (complexity: 33). Defined complexity threshold for methods is set to &#39;15&#39;</ID>
+    <ID>CyclomaticComplexMethod:HtmlText.kt:$CyclomaticComplexMethod$The function resolveInlineImageSize appears to be too complex based on Cyclomatic Complexity (complexity: 15). Defined complexity threshold for methods is set to &#39;15&#39;</ID>
+    <ID>CyclomaticComplexMethod:TalksParser.kt:$CyclomaticComplexMethod$The function embedLink appears to be too complex based on Cyclomatic Complexity (complexity: 15). Defined complexity threshold for methods is set to &#39;15&#39;</ID>
+    <ID>CyclomaticComplexMethod:TalksParser.kt:$CyclomaticComplexMethod$The function headingLink appears to be too complex based on Cyclomatic Complexity (complexity: 18). Defined complexity threshold for methods is set to &#39;15&#39;</ID>
+    <ID>InjectDispatcher:FileContentCache.kt:$InjectDispatcher$Hardcoded Dispatchers.IO. Inject dispatchers for better testability.</ID>
+    <ID>InjectDispatcher:PhotoOfTheDayWidget.kt:$InjectDispatcher$Hardcoded Dispatchers.IO. Inject dispatchers for better testability.</ID>
+    <ID>LongMethod:ArticleDetailScreen.kt:$LongMethod$The function ArticleContent is too long (66). The maximum length is 60.</ID>
+    <ID>LongMethod:ArticleDetailScreen.kt:$LongMethod$The function ArticleDetailScreen is too long (77). The maximum length is 60.</ID>
+    <ID>LongMethod:ArticleSearchScreen.kt:$LongMethod$The function ArticleSearchScreen is too long (66). The maximum length is 60.</ID>
+    <ID>LongMethod:ArticlesListScreen.kt:$LongMethod$The function ArticlesListScreen is too long (83). The maximum length is 60.</ID>
+    <ID>LongMethod:HtmlText.kt:$LongMethod$The function parse is too long (91). The maximum length is 60.</ID>
+    <ID>LongMethod:MainActivity.kt:$LongMethod$The function AppRoot is too long (140). The maximum length is 60.</ID>
+    <ID>LongMethod:PhotographyScreen.kt:$LongMethod$The function GalleryViewer is too long (168). The maximum length is 60.</ID>
+    <ID>LongMethod:ProjectDetailScreen.kt:$LongMethod$The function ProjectDetailScreen is too long (85). The maximum length is 60.</ID>
+    <ID>LongMethod:SavedScreen.kt:$LongMethod$The function SavedScreen is too long (60). The maximum length is 60.</ID>
+    <ID>LongMethod:SettingsScreen.kt:$LongMethod$The function SettingsScreen is too long (65). The maximum length is 60.</ID>
+    <ID>LongMethod:TalksParserTest.kt:$LongMethod$The function `parses talk cards from fixture` is too long (92). The maximum length is 60.</ID>
+    <ID>LongParameterList:ArticleDetailScreen.kt:$LongParameterList$The function ArticleDetailScreen(repository: ArticlesRepository, slug: String, onBack: () -&gt; Unit, modifier: Modifier, onArticleClick: (String) -&gt; Unit, bookmarks: BookmarksRepository?) has too many parameters. The current threshold is set to 6.</ID>
+    <ID>LongParameterList:ArticlesListScreen.kt:$LongParameterList$The function ArticlesListScreen(repository: ArticlesRepository, onArticleClick: (slug: String) -&gt; Unit, modifier: Modifier, onTagClick: (String) -&gt; Unit, onSearchClick: () -&gt; Unit, onSavedClick: () -&gt; Unit) has too many parameters. The current threshold is set to 6.</ID>
+    <ID>LongParameterList:ConditionalCache.kt:$LongParameterList$The function fetchConditional(key: String, json: Json, forceRefresh: Boolean, encode: (T) -&gt; String, decode: (String) -&gt; T, fetch: suspend) has too many parameters. The current threshold is set to 6.</ID>
+    <ID>LongParameterList:GhostContentApi.kt:$LongParameterList$The function getPostsPage(key: String, filter: String?, page: Int, limit: Int, include: String, formats: String) has too many parameters. The current threshold is set to 6.</ID>
+    <ID>LongParameterList:PagedArticleList.kt:$LongParameterList$The function ArticleList(state: PagedArticlesState, onArticleClick: (slug: String) -&gt; Unit, onLoadMore: () -&gt; Unit, onRetry: () -&gt; Unit, emptyMessage: String, header: LazyListScope.() -&gt; Unit) has too many parameters. The current threshold is set to 6.</ID>
+    <ID>LongParameterList:PagedArticleList.kt:$LongParameterList$The function PagedArticles(paginator: ArticlesPaginator, onArticleClick: (slug: String) -&gt; Unit, emptyMessage: String, modifier: Modifier, onRefresh: () -&gt; Unit, onRetry: () -&gt; Unit, onLoadMore: () -&gt; Unit, header: LazyListScope.() -&gt; Unit) has too many parameters. The current threshold is set to 6.</ID>
+    <ID>MagicNumber:ArticlesViewModels.kt:$MagicNumber$This expression contains a magic number. Consider defining it to a well named constant.</ID>
+    <ID>MatchingDeclarationName:ArticlesUiState.kt:$MatchingDeclarationName$The file name &#39;ArticlesUiState&#39; does not match the name of the single top-level declaration &#39;ArticleDetailUiState&#39;.</ID>
+    <ID>MatchingDeclarationName:ConditionalCache.kt:$MatchingDeclarationName$The file name &#39;ConditionalCache&#39; does not match the name of the single top-level declaration &#39;EtagEnvelope&#39;.</ID>
+    <ID>MatchingDeclarationName:FetchWithFallback.kt:$MatchingDeclarationName$The file name &#39;FetchWithFallback&#39; does not match the name of the single top-level declaration &#39;Fetched&#39;.</ID>
+    <ID>MatchingDeclarationName:GitHubDto.kt:$MatchingDeclarationName$The file name &#39;GitHubDto&#39; does not match the name of the single top-level declaration &#39;GitHubRepoDto&#39;.</ID>
+    <ID>MatchingDeclarationName:TalkGrouping.kt:$MatchingDeclarationName$The file name &#39;TalkGrouping&#39; does not match the name of the single top-level declaration &#39;TalkYearGroup&#39;.</ID>
+    <ID>MaxLineLength:Typography.kt:$MaxLineLength$Line detected, which is longer than the defined maximum line length in the code style.</ID>
+    <ID>NestedBlockDepth:HtmlText.kt:$NestedBlockDepth$Function listItems is nested too deeply.</ID>
+    <ID>NestedBlockDepth:HtmlText.kt:$NestedBlockDepth$Function parse is nested too deeply.</ID>
+    <ID>NestedBlockDepth:TalksParser.kt:$NestedBlockDepth$Function parseTalks is nested too deeply.</ID>
+    <ID>NestedBlockDepth:WidgetState.kt:$NestedBlockDepth$Function read is nested too deeply.</ID>
+    <ID>SwallowedException:UrlOpener.kt:$SwallowedException$The caught exception is swallowed. The original exception could be lost.</ID>
+    <ID>TestWithoutAssertion:HtmlBlockParserTest.kt:$TestWithoutAssertion$Test function has no assertion; add a verification.</ID>
+    <ID>ThrowsCount:Conditional.kt:$ThrowsCount$Too many throw statements in the function toConditional. The maximum number of allowed throw statements is 2.</ID>
+    <ID>TooGenericExceptionCaught:ConditionalCache.kt:$TooGenericExceptionCaught$The caught exception is too generic. Prefer catching specific exceptions to the case that is currently handled.</ID>
+    <ID>TooGenericExceptionCaught:ConsentGatedAnalyticsClient.kt:$TooGenericExceptionCaught$The caught exception is too generic. Prefer catching specific exceptions to the case that is currently handled.</ID>
+    <ID>TooGenericExceptionCaught:FetchWithFallback.kt:$TooGenericExceptionCaught$The caught exception is too generic. Prefer catching specific exceptions to the case that is currently handled.</ID>
+    <ID>TooGenericExceptionCaught:LatestArticleWidget.kt:$TooGenericExceptionCaught$The caught exception is too generic. Prefer catching specific exceptions to the case that is currently handled.</ID>
+    <ID>TooGenericExceptionCaught:PhotoOfTheDayWidget.kt:$TooGenericExceptionCaught$The caught exception is too generic. Prefer catching specific exceptions to the case that is currently handled.</ID>
+    <ID>TooGenericExceptionCaught:SuspendCatching.kt:$TooGenericExceptionCaught$The caught exception is too generic. Prefer catching specific exceptions to the case that is currently handled.</ID>
+    <ID>TooGenericExceptionThrown:CoroutineScopesTest.kt:$TooGenericExceptionThrown$RuntimeException is a too generic Exception. Prefer throwing specific exceptions that indicate a specific error case.</ID>
+    <ID>TooManyFunctions:DefaultArticlesRepository.kt:$TooManyFunctions$Class &#39;DefaultArticlesRepository&#39; with &#39;13&#39; functions detected. Defined threshold inside classes is set to &#39;11&#39;</ID>
+    <ID>TooManyFunctions:GhostDataSource.kt:$TooManyFunctions$Class &#39;GhostDataSource&#39; with &#39;11&#39; functions detected. Defined threshold inside classes is set to &#39;11&#39;</ID>
+    <ID>TooManyFunctions:HtmlText.kt:$TooManyFunctions$Class &#39;HtmlBlockParser&#39; with &#39;12&#39; functions detected. Defined threshold inside classes is set to &#39;11&#39;</ID>
+    <ID>TooManyFunctions:HtmlText.kt:$TooManyFunctions$File &#39;HtmlText.kt&#39; with &#39;17&#39; functions detected. Defined threshold inside files is set to &#39;11&#39;</ID>
+    <ID>UseOrEmpty:GhostMappers.kt:$UseOrEmpty$Use &#39;.orEmpty()&#39; instead of &#39;?: &#34;&#34;&#39;.</ID>
+    <ID>UseOrEmpty:TalksParser.kt:$UseOrEmpty$Use &#39;.orEmpty()&#39; instead of &#39;?: &#34;&#34;&#39;.</ID>
+  </CurrentIssues>
+</SmellBaseline>

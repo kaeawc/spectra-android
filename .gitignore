@@ -1,0 +1,59 @@
+# Gradle files
+.gradle/
+build/
+cache/
+
+# Kotlin
+.kotlin/
+
+# Local configuration file (sdk path, etc)
+local.properties
+
+# Log/OS Files
+*.log
+
+# Android Studio generated files and folders
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+output.json
+
+# IntelliJ
+*.iml
+.idea/
+misc.xml
+deploymentTargetDropDown.xml
+render.experimental.xml
+
+# Keystore files
+*.jks
+*.keystore
+
+# Google Services (e.g. APIs or Firebase)
+google-services.json
+
+# Android Profiling
+*.hprof
+
+*.sarif
+
+# Spotlight IDE Projects
+gradle/ide-projects.txt
+
+# AutoMobile schema (consumed from @kaeawc/auto-mobile npm package, not committed)
+schemas/
+
+# Artifact Swap CLI (downloaded by scripts/artifact-swap/install-cli.sh)
+tools/artifactswap/
+# Artifact Swap hashing output
+artifactswapHashes/
+# Artifact Swap CLI task-finder output
+taskOutputs/
+
+# Bazel
+/bazel-*
+user.bazelrc
+
+# Krit analysis caches (krit.yml configures it; ci/validate_krit.sh runs it)
+.krit/

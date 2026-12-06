@@ -1,0 +1,587 @@
+name: "Commit"
+
+
+on:
+  pull_request:
+    branches:
+      - '*'
+  push:
+    branches:
+      - main
+
+permissions:
+  checks: write
+  security-events: write
+  pull-requests: write
+
+# A new push to a pull request cancels its previous run. Runs on main always finish: they save
+# the caches pull requests restore.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Bazel builds, tests and packages the app, and runs the AutoMobile device tests; Gradle stays
+  # for Android Studio (Android Platform); Krit is the static analysis. Job names are the required
+  # checks of the "Green Main" ruleset, so they stay stable.
+  #
+  # Every Bazel job restores the caches main last saved (.github/actions/bazel-setup), so a pull
+  # request rebuilds only what it changed. Two Bazel jobs build: Unit Tests and Build APK.
+
+  android-platform:
+    name: "Android Platform"
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Git Checkout"
+        uses: actions/checkout@v7
+
+      # The Gradle build is what Android Studio syncs: realizing every task proves it still
+      # configures on the current AGP / Kotlin / JDK.
+      - uses: ./.github/actions/gradle-task-run
+        with:
+          gradle-tasks: "tasks"
+          reuse-configuration-cache: true
+          gradle-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+
+  unit-tests:
+    name: "Unit Tests"
+    runs-on: ubuntu-latest
+    # A cold build takes ~17 minutes. A hung one would otherwise hold main's concurrency group (and
+    # every run queued behind it) for GitHub's default 6 hours.
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      # bazel-cache-save deletes the caches it supersedes.
+      actions: write
+    steps:
+      - name: "Git Checkout"
+        uses: actions/checkout@v7
+
+      - uses: ./.github/actions/bazel-setup
+
+      # Pull requests build only what the tests need (Build APK packages the app in parallel). On
+      # main this builds all of //..., so the caches it saves serve every job.
+      - name: "bazel test //..."
+        run: bazel test --config=ci ${{ github.event_name == 'pull_request' && '--build_tests_only' || '' }} //...
+
+      - name: "Store Bazel profile"
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: bazel-profile-unit-tests
+          path: ~/.bazel/command.profile.gz
+
+      - uses: ./.github/actions/bazel-cache-save
+        if: github.event_name == 'push'
+
+      - name: "Store test logs"
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bazel-testlogs
+          path: bazel-testlogs/**/test.log
+
+  validate-xml:
+    name: "Validate XML"
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Git Checkout"
+        uses: actions/checkout@v7
+
+      - name: "Run XMLStarlet"
+        shell: "bash"
+        run: |
+          sudo apt-get update
+          sudo apt-get install xmlstarlet
+          ci/validate_xml.sh
+
+  ktfmt:
+    name: "ktfmt"
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Git Checkout"
+        uses: actions/checkout@v7
+
+      - name: "Run ktfmt"
+        shell: "bash"
+        run: |
+          INSTALL_KTFMT_WHEN_MISSING=true ONLY_TOUCHED_FILES=false ci/validate_ktfmt.sh
+
+  validate-shell-scripts:
+    name: "Validate Shell Scripts"
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Git Checkout"
+        uses: actions/checkout@v7
+
+      - name: "Run ShellCheck"
+        shell: "bash"
+        run: |
+          ci/validate_shell_scripts.sh
+
+  module-graph:
+    name: "Module Graph Check"
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Git Checkout"
+        uses: actions/checkout@v7
+
+      - uses: ./.github/actions/bazel-setup
+        with:
+          disk-cache: false
+
+      # bazel/defs.bzl gives each layer a visibility, so analysis fails on a dependency the
+      # module graph doesn't allow (e.g. feature -> feature).
+      - name: "Analyze the module graph"
+        run: bazel build --config=ci --nobuild //...
+
+      # Formatting, lint, and sorted dependency lists in BUILD / .bzl / MODULE.bazel files.
+      - name: "buildifier"
+        run: bazel run --config=ci //bazel:buildifier_check
+
+  dependency-versions:
+    name: "Dependency Versions"
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Git Checkout"
+        uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: "zulu"
+          java-version: "27"
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      # Bazel must resolve the versions Gradle does (bazel/scripts/repin.py): fails when an
+      # artifact resolves older in maven_install.json, or MODULE.bazel and the catalog drifted.
+      - name: "Bazel and Gradle resolve the same versions"
+        run: python3 bazel/scripts/repin.py --check
+
+  krit:
+    name: "Krit"
+    runs-on: ubuntu-latest
+    env:
+      # Krit's analysis caches: parse trees, the cross-file and type indexes, FIR verdicts and
+      # krit-fir's incremental state, from main's last run. Restored at another commit, each gives
+      # the findings a cold run does. .krit/cache is left out: restored from another commit, it
+      # replays that commit's findings (kaeawc/krit#1521).
+      KRIT_ANALYSIS_CACHES: |
+        .krit/android-findings-cache
+        .krit/cross-file-cache
+        .krit/cross-findings-cache
+        .krit/findings-bundle-cache
+        .krit/fir-cache
+        .krit/fir-incremental
+        .krit/librarymodel-cache
+        .krit/parse-cache
+        .krit/resource-cache
+        .krit/type-index-cache
+      # krit-fir's jar and its JVM AOT cache, which take a FIR run from ~34 s to ~15 s. They depend
+      # only on the Krit release and the JDK build. The JVM builds the AOT cache over two runs: the
+      # first records a training configuration (.aotconf), the next builds the cache (.aot).
+      KRIT_JVM_CACHES: |
+        ~/.krit/jars
+        ~/.krit/cache/*.aot
+        ~/.krit/cache/*.aot.meta.json
+        ~/.krit/cache/*.aotconf
+    steps:
+      - name: "Git Checkout"
+        uses: actions/checkout@v7
+
+      # Krit's FIR checks run the Kotlin compiler, which needs Java 21 or newer.
+      - uses: actions/setup-java@v6
+        id: java
+        with:
+          distribution: "zulu"
+          java-version: "27"
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      # Each module's source sets, compile classpath and Kotlin compiler plugins, in
+      # .krit/gradle-model/: what the FIR checks compile against (dev.jasonpearson.krit.settings,
+      # settings.gradle.kts).
+      - name: "Export the Gradle model"
+        run: ./gradlew kritExportModel
+
+      # The release this action is pinned to, checksum-verified, with the binary cached; Dependabot
+      # bumps the action and the CLI together.
+      - name: "Install Krit"
+        id: krit
+        uses: kaeawc/krit@v0.5.0
+
+      # The built AOT cache, or else the training configuration to build it from.
+      - name: "Restore Krit's JVM caches"
+        id: krit-jvm-caches
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ env.KRIT_JVM_CACHES }}
+          key: krit-jvm-${{ runner.os }}-${{ steps.krit.outputs.version }}-java-${{ steps.java.outputs.version }}-aot
+          restore-keys: krit-jvm-${{ runner.os }}-${{ steps.krit.outputs.version }}-java-${{ steps.java.outputs.version }}-
+
+      - name: "Restore Krit's analysis caches"
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ env.KRIT_ANALYSIS_CACHES }}
+          key: krit-analysis-${{ runner.os }}-${{ steps.krit.outputs.version }}-${{ github.sha }}
+          restore-keys: krit-analysis-${{ runner.os }}-${{ steps.krit.outputs.version }}-
+
+      # Kotlin, Compose, coroutines, manifest and resource rules (krit.yml), with the FIR checks;
+      # fails on findings not in ci/krit-baseline.xml, and when the FIR checks can't run.
+      - name: "Run Krit"
+        env:
+          KRIT: ${{ steps.krit.outputs.path }}/krit
+          KRIT_FIR: "1"
+          KRIT_SARIF: build/reports/krit.sarif
+        run: ci/validate_krit.sh
+
+      # Main saves the caches pull requests restore. The JVM caches are saved at the stage this run
+      # reached: the AOT cache without its training configuration (120 MB it no longer needs), or
+      # the training configuration when nothing was restored.
+      - name: "Krit's JVM cache stage"
+        id: krit-jvm-stage
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.krit-jvm-caches.outputs.cache-hit != 'true' }}
+        env:
+          RESTORED: ${{ steps.krit-jvm-caches.outputs.cache-matched-key }}
+        run: |
+          if compgen -G "$HOME/.krit/cache/*.aot" >/dev/null; then
+            rm -f "$HOME"/.krit/cache/*.aotconf
+            echo "stage=aot" >>"$GITHUB_OUTPUT"
+          elif [[ -z "$RESTORED" ]] && compgen -G "$HOME/.krit/cache/*.aotconf" >/dev/null; then
+            echo "stage=train" >>"$GITHUB_OUTPUT"
+          fi
+
+      - name: "Save Krit's JVM caches"
+        if: ${{ !cancelled() && steps.krit-jvm-stage.outputs.stage != '' }}
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ env.KRIT_JVM_CACHES }}
+          key: krit-jvm-${{ runner.os }}-${{ steps.krit.outputs.version }}-java-${{ steps.java.outputs.version }}-${{ steps.krit-jvm-stage.outputs.stage }}
+
+      - name: "Save Krit's analysis caches"
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ env.KRIT_ANALYSIS_CACHES }}
+          key: krit-analysis-${{ runner.os }}-${{ steps.krit.outputs.version }}-${{ github.sha }}
+
+      # Findings as code scanning alerts and pull request annotations. Dependabot's token can't
+      # upload them.
+      - name: "Upload Krit SARIF"
+        if: ${{ !cancelled() && github.secret_source == 'Actions' && hashFiles('build/reports/krit.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: build/reports/krit.sarif
+          category: krit
+
+  # The app and the instrumentation tests APK in one build: they share most of their actions.
+  build-apk:
+    name: "Build APK"
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: "Git Checkout"
+        uses: actions/checkout@v7
+
+      - uses: ./.github/actions/bazel-setup
+
+      # Also the AutoMobile tests, as one jar the AutoMobile job runs with java: that job then needs
+      # no Bazel of its own (setup, analysis), which would delay the device tests by over a minute.
+      - name: "bazel build //app //app:instrumentation_tests_apk //app:automobile_tests_deploy.jar"
+        run: |
+          bazel build --config=ci //app //app:instrumentation_tests_apk //app:automobile_tests_deploy.jar
+          mkdir -p out
+          cp bazel-bin/app/app.apk out/app-debug.apk
+          cp bazel-bin/app/instrumentation_tests_apk.apk out/app-debug-androidTest.apk
+          cp bazel-bin/app/automobile_tests_deploy.jar out/automobile-tests.jar
+
+      - name: "Store APK"
+        uses: actions/upload-artifact@v7
+        with:
+          name: apk
+          path: out/app-debug.apk
+
+      - name: "Store Test APK"
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-apk
+          path: out/app-debug-androidTest.apk
+
+      - name: "Store AutoMobile tests"
+        if: github.secret_source == 'Actions'
+        uses: actions/upload-artifact@v7
+        with:
+          name: automobile-tests
+          path: out/automobile-tests.jar
+
+      # Bazel's JSON trace of the build (open in chrome://tracing or `bazel analyze-profile`).
+      - name: "Store Bazel profile"
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: bazel-profile-build-apk
+          path: ~/.bazel/command.profile.gz
+
+  # The base APK isn't rebuilt: it's the apk artifact of the Commit run on main for the pull
+  # request's base commit.
+  diff-apk-from-base:
+    name: "Diff APK from Base"
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' && github.secret_source == 'Actions'
+    permissions:
+      actions: read
+      pull-requests: write
+    needs:
+      - build-apk
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: apk
+
+      # Waits for a base run still in progress to upload its APK. A base without a run that built
+      # one (a base branch other than main, a failed or expired build) skips the diff.
+      - name: "Find the base commit's APK"
+        id: base-run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/commit.yml/runs?head_sha=$BASE_SHA&event=push"
+          for _ in $(seq 40); do
+            run=$(gh api "$runs" --jq '.workflow_runs[0] // empty | "\(.id) \(.status)"')
+            if [ -z "$run" ]; then
+              echo "::notice::No Commit run on main for the base commit $BASE_SHA, so there's no APK to diff against."
+              exit 0
+            fi
+            read -r run_id status <<< "$run"
+            artifacts=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts?name=apk" --jq '.artifacts | map(select(.expired | not)) | length')
+            if [ "$artifacts" -gt 0 ]; then
+              echo "run-id=$run_id" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [ "$status" = "completed" ]; then
+              echo "::notice::The base commit's run ($run_id) has no APK, so there's nothing to diff against."
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::notice::The base commit's run ($run_id) didn't build its APK within 20 minutes."
+
+      - uses: actions/download-artifact@v8
+        if: steps.base-run.outputs.run-id
+        with:
+          name: apk
+          path: base
+          run-id: ${{ steps.base-run.outputs.run-id }}
+          github-token: ${{ github.token }}
+
+      - id: diffuse
+        if: steps.base-run.outputs.run-id
+        uses: usefulness/diffuse-action@v1
+        with:
+          old-file-path: base/app-debug.apk
+          new-file-path: app-debug.apk
+
+      - uses: peter-evans/find-comment@v4
+        id: find-comment
+        if: steps.base-run.outputs.run-id
+        with:
+          issue-number: ${{ github.event.pull_request.number }}
+          body-includes: Diffuse output
+
+      - uses: peter-evans/create-or-update-comment@v5
+        if: steps.base-run.outputs.run-id
+        with:
+          body: |
+            Diffuse output:
+
+            ${{ steps.diffuse.outputs.diff-gh-comment }}
+          edit-mode: replace
+          comment-id: ${{ steps.find-comment.outputs.comment-id }}
+          issue-number: ${{ github.event.pull_request.number }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/upload-artifact@v7
+        if: steps.base-run.outputs.run-id
+        with:
+          name: diffuse-output
+          path: ${{ steps.diffuse.outputs.diff-file }}
+
+  ui-tests:
+    name: "Android UI Tests"
+    runs-on: ubuntu-latest
+    # emulator.wtf needs the EW_API_TOKEN secret, which Dependabot-triggered runs do not receive, so this job is skipped there.
+    if: github.secret_source == 'Actions'
+    needs:
+      - build-apk
+    steps:
+      - name: "Git Checkout"
+        uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: apk
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: test-apk
+
+      - name: "Run tests on emulator.wtf"
+        uses: emulator-wtf/run-tests@v1
+        with:
+          api-token: ${{ secrets.EW_API_TOKEN }}
+          app: app-debug.apk
+          test: app-debug-androidTest.apk
+          outputs-dir: build/test-results
+          record-video: true
+
+      - name: "Publish Test Report"
+        uses: mikepenz/action-junit-report@v6
+        if: always() # always run even if the tests fail
+        with:
+          check_name: "UI Test Report"
+          report_paths: 'build/test-results/**/*.xml'
+
+  auto-mobile-tests:
+    name: "AutoMobile JUnit Tests"
+    runs-on: ubuntu-latest
+    # emulator.wtf needs the EW_API_TOKEN secret, which Dependabot-triggered runs do not receive, so this job is skipped there.
+    if: github.secret_source == 'Actions'
+    # Requires EW_API_TOKEN secret for the emulator.wtf adb session (closed alpha feature).
+    # Contact support@emulator.wtf to request access to start-session.
+    needs:
+      - build-apk
+    steps:
+      - name: "Git Checkout"
+        uses: actions/checkout@v7
+
+      - name: "Add Android platform tools to PATH"
+        shell: "bash"
+        run: echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
+      - name: "Install ew-cli"
+        shell: "bash"
+        run: |
+          curl -fsSL \
+            https://maven.emulator.wtf/releases/ew-cli \
+            -o /usr/local/bin/ew-cli
+          chmod +x /usr/local/bin/ew-cli
+
+      # First, so the device boots while the steps below set up; "Wait for the device" waits.
+      - name: "Start emulator.wtf ADB session"
+        shell: "bash"
+        env:
+          EW_API_TOKEN: ${{ secrets.EW_API_TOKEN }}
+        run: |
+          ew-cli start-session \
+            --device model=Pixel2,version=33 \
+            --adb \
+            --max-time-limit 20m &
+          echo "EW_SESSION_PID=$!" >> "$GITHUB_ENV"
+
+      - name: "Setup Bun"
+        uses: oven-sh/setup-bun@v2
+
+      - name: "Install auto-mobile"
+        shell: "bash"
+        # Pin to match auto-mobile-junit-runner in gradle/libs.versions.toml and @maven_automobile
+        # in MODULE.bazel.
+        # The daemon/CLI and the runner must be the same version: a mismatch makes
+        # the daemon disable the executePlan tool (version-compatibility gate) and
+        # every AutoMobile plan fails. Bump both together.
+        run: npm install -g @kaeawc/auto-mobile@0.0.67 --ignore-scripts
+
+      - name: "Copy auto-mobile schema to workspace"
+        shell: "bash"
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/schemas"
+          cp /usr/local/lib/node_modules/@kaeawc/auto-mobile/schemas/test-plan.schema.json \
+            "$GITHUB_WORKSPACE/schemas/test-plan.schema.json"
+
+      - name: "Download app APK"
+        uses: actions/download-artifact@v8
+        with:
+          name: apk
+
+      # //app:automobile_tests as a deploy jar (Build APK builds it), with Bazel's JUnit runner.
+      - name: "Download AutoMobile tests"
+        uses: actions/download-artifact@v8
+        with:
+          name: automobile-tests
+
+      # The JDK Bazel runs tests on.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: "zulu"
+          java-version: "27"
+
+      - name: "Wait for the device"
+        shell: "bash"
+        run: |
+          adb wait-for-device
+          # Single quotes on purpose: the loop runs in the device's shell.
+          # shellcheck disable=SC2016
+          adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
+
+      - name: "Install app APK on emulator"
+        shell: "bash"
+        run: adb install app-debug.apk
+
+      - name: "Start auto-mobile daemon"
+        shell: "bash"
+        run: |
+          auto-mobile --daemon-mode &
+          echo "AUTOMOBILE_DAEMON_PID=$!" >> "$GITHUB_ENV"
+          sleep 3
+
+      - name: "Pre-install CtrlProxy via observe"
+        shell: "bash"
+        run: auto-mobile --cli observe --platform android
+
+      # Launch, lifecycle, and tab-navigation plans exercise the Nav3 shell of the jasonpearson.dev app.
+      # Assertions target the bottom-nav chrome, not network content (CI has no Ghost key).
+      # What `bazel test --config=device //app:automobile_tests` runs: the runner opens the plans
+      # relative to the working directory (test-plans/), and writes the report to XML_OUTPUT_FILE.
+      - name: "Run AutoMobile JUnit Tests"
+        working-directory: app/src/test/resources
+        env:
+          XML_OUTPUT_FILE: ${{ github.workspace }}/build/test-results/automobile/test.xml
+        run: |
+          mkdir -p "$(dirname "$XML_OUTPUT_FILE")"
+          java -Djunit.parallel.forks=1 \
+            -Dbazel.test_suite=dev.jasonpearson.android.automobiletest.AutoMobileTests \
+            -jar "$GITHUB_WORKSPACE/automobile-tests.jar"
+
+      - name: "Dump app launch diagnostics on failure"
+        if: failure()
+        shell: "bash"
+        run: |
+          echo "::group::crash buffer"
+          adb logcat -d -b crash || true
+          echo "::endgroup::"
+          echo "::group::direct launch"
+          adb shell am start -W -n dev.jasonpearson.android/.MainActivity || true
+          sleep 5
+          adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" || true
+          echo "::endgroup::"
+          echo "::group::logcat (AndroidRuntime / app)"
+          adb logcat -d -b main,system,crash | grep -iE "AndroidRuntime|FATAL|jasonpearson|ActivityTaskManager" | tail -n 300 || true
+          echo "::endgroup::"
+
+      - name: "Stop emulator.wtf session and daemon"
+        if: always()
+        shell: "bash"
+        run: |
+          kill "$AUTOMOBILE_DAEMON_PID" 2>/dev/null || true
+          kill "$EW_SESSION_PID" 2>/dev/null || true
+
+      - name: "Publish Test Report"
+        uses: mikepenz/action-junit-report@v6
+        if: always()
+        with:
+          check_name: "AutoMobile Test Report"
+          report_paths: 'build/test-results/automobile/test.xml'
