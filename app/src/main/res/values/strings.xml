@@ -1,3 +1,40 @@
 <resources>
-    <string name="app_name">Android</string>
+    <string name="app_name">Spectra</string>
+
+    <string name="core_title">Spectra mobile-core</string>
+    <string name="core_source">Build: %1$s</string>
+    <string name="core_capabilities">Tier %1$s · trackers %2$s · persistence %3$s · packet capture %4$s</string>
+    <string name="core_starting">Starting the engine…</string>
+    <string name="core_error">The engine did not start: %1$s</string>
+    <string name="core_stats">Packets: %1$d · flows: %2$d · DNS answers: %3$d · decode errors: %4$d</string>
+    <string name="intel_info">Tracker data %1$s. %2$s</string>
+
+    <string name="consent_title">Network monitoring</string>
+    <string name="consent_body">Spectra will watch each app\'s connections through a local VPN and read app usage to tell which app is in front. Neither is turned on yet.</string>
+    <string name="consent_learn_more">How it will work</string>
+    <string name="consent_dialog_title">Before Spectra asks</string>
+    <string name="consent_dialog_body">VPN: Android will ask you to let Spectra set up a VPN. Spectra runs it on this phone only: traffic is not sent to any server, and Spectra reads connection details (which app, which host, how much), not what is inside encrypted traffic.\n\nUsage access: Android\'s settings will ask you to let Spectra see which apps you use, so a connection can be tied to the app that made it.\n\nYou can turn either off at any time in Android\'s settings. This build asks for neither.</string>
+    <string name="consent_dialog_close">Close</string>
+
+    <string name="exercise_title">Exercise network</string>
+    <string name="exercise_body">Look up and fetch a few well-known hosts, one of them a tracker. With no VPN yet, Spectra tells the engine what it saw by replaying each DNS answer and TCP handshake as packets.</string>
+    <string name="exercise_button">Exercise network</string>
+    <string name="exercise_running">Exercising…</string>
+    <string name="exercise_results">Hosts exercised: %1$d, answered over HTTPS: %2$d</string>
+    <string name="exercise_ok">%1$s · HTTP %2$d · body: %3$d B · time: %4$d ms</string>
+    <string name="exercise_failed">%1$s · %2$s</string>
+    <string name="exercise_addresses">%1$s</string>
+    <string name="exercise_ingest">Packets fed to the engine: %1$d, decoded: %2$d. Store: %3$s</string>
+
+    <string name="findings_title">Findings</string>
+    <string name="findings_none">No tracker findings yet.</string>
+    <string name="finding_line">%1$s · %2$s · %3$s</string>
+
+    <string name="apps_title">Installed apps</string>
+    <string name="apps_loading">Reading installed apps…</string>
+    <string name="apps_count">Apps with a launcher entry: %1$d</string>
+    <string name="app_permissions">Permissions: %1$s</string>
+    <string name="app_hosts">Declared hosts: %1$s</string>
+    <string name="app_hosts_unreadable">Declared hosts: unreadable (%1$s)</string>
+    <string name="none">none</string>
 </resources>

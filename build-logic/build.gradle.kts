@@ -43,4 +43,6 @@ dependencies {
     implementation(libs.agp)
     // Lets androidbuild.android-compose apply the Compose compiler plugin by id.
     implementation(libs.compose.compiler.plugin)
+
+    testImplementation(libs.junit)
 }

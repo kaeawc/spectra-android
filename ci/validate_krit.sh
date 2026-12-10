@@ -13,7 +13,7 @@
 # falling back to the source-only result.
 #
 # Krit installs the pinned version unless KRIT names a binary. It lists files with git, so ignored
-# build outputs (build/, bazel-*) are skipped. Locally it keeps a daemon running (.krit/) that
+# build outputs (build/) are skipped. Locally it keeps a daemon running (.krit/) that
 # makes repeat runs near-instant; CI runs it in-process.
 
 set -euo pipefail

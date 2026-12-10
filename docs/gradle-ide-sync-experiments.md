@@ -1,9 +1,8 @@
 # Gradle IDE-sync experiments (historical)
 
-> These techniques ran in this repo while Gradle was its only build. They were retired when Bazel
-> became the primary build and Gradle was reduced to the Android Studio build (see
-> [bazel.md](bazel.md)); the write-ups and measurements are kept here because the findings still
-> apply to large Gradle builds. File paths below refer to code that is now only in git history.
+> These techniques ran in kaeawc/android-build, the template this repository started from. The
+> write-ups and measurements are kept here because the findings still apply to large Gradle
+> builds. File paths below refer to code that is only in that repository's history.
 
 ## Project focusing (Spotlight)
 

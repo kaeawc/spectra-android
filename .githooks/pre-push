@@ -5,7 +5,6 @@
 #   Krit         static analysis, new findings only (ci/krit-baseline.xml)
 #   ShellCheck   shell scripts
 #   XML          well-formed XML
-#   buildifier   BUILD / .bzl / MODULE.bazel files, when any changed
 #   actionlint   workflows and actions, when any changed
 #
 # A check whose tool isn't installed is skipped with a note; CI still runs it. The checks read the
@@ -79,14 +78,6 @@ if has xmlstarlet || has xml; then
   run xml ci/validate_xml.sh
 else
   skipped+=("XML (xmlstarlet not installed)")
-fi
-
-if changed_matching '(^|/)(BUILD\.bazel|MODULE\.bazel)$|\.bzl$'; then
-  if has bazel; then
-    run buildifier bazel run --ui_event_filters=-info,-stdout --noshow_progress //bazel:buildifier_check
-  else
-    skipped+=("buildifier (bazel not installed)")
-  fi
 fi
 
 if changed_matching '^\.github/(workflows|actions)/'; then
