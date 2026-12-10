@@ -20,9 +20,12 @@ naming:
     privatePropertyPattern: '_?[A-Za-z][_A-Za-z0-9]*'
 
 android-lint:
-  # versionCode / versionName and minSdk / targetSdk come from the build (app/BUILD.bazel and
-  # app/build.gradle.kts), which merges them into the manifest.
+  # versionCode / versionName and minSdk / targetSdk come from the build (app/build.gradle.kts),
+  # which merges them into the manifest.
   MissingVersionManifest:
     active: false
   UsesSdkManifest:
+    active: false
+  # Spectra is a diagnostic tool with no web content to index or link into.
+  GoogleAppIndexingWarningManifest:
     active: false

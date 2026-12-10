@@ -33,9 +33,7 @@ pluginManagement {
     }
 }
 
-// The Gradle build exists so Android Studio can sync and run the project; Bazel is the build
-// used on the command line and in CI (see docs/bazel.md). Keep both in step: a module added
-// here also needs a BUILD.bazel.
+// Gradle is the only build: Android Studio, the command line and CI.
 plugins {
     // Lets Gradle download the JDK toolchain (build-java-toolchain) and the daemon JVM
     // (gradle/gradle-daemon-jvm.properties) when no matching local JDK is installed.
@@ -60,35 +58,6 @@ dependencyResolutionManagement {
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
-rootProject.name = "android-build"
+rootProject.name = "spectra-android"
 
-include(
-    ":app",
-    ":client:ghost",
-    ":client:github",
-    ":core:common",
-    ":core:di",
-    ":core:model",
-    ":core:network",
-    ":data:about",
-    ":data:articles",
-    ":data:bookmarks",
-    ":data:photography",
-    ":data:projects",
-    ":data:settings",
-    ":data:talks",
-    ":feature:about",
-    ":feature:articles",
-    ":feature:photography",
-    ":feature:projects",
-    ":feature:saved",
-    ":feature:settings",
-    ":feature:talks",
-    ":feature:widget",
-    ":foundation:designassets",
-    ":foundation:designsystem",
-    ":foundation:navigation",
-    ":subsystem:analytics",
-    ":subsystem:experimentation",
-    ":subsystem:storage",
-)
+include(":app", ":mobilecore")
